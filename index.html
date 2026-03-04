@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Indra's Net — The Mirror of All Mirrors</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Inter:wght@300;400;500&display=swap');
+
+    :root {
+      --bg: #030814;
+      --panel-bg: rgba(3, 8, 20, 0.92);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      color: #e8e0d0;
+    }
+
+    canvas#net {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Header */
+    #header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 20;
+      padding: 16px 24px 12px;
+      background: linear-gradient(to bottom, rgba(3,8,20,0.95) 60%, transparent);
+      pointer-events: none;
+    }
+
+    #header h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.2rem, 4vw, 1.8rem);
+      font-weight: 300;
+      letter-spacing: 0.12em;
+      color: #f0e6c8;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    #header p {
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(200,185,155,0.55);
+      margin: 4px 0 0;
+    }
+
+    /* Tradition pills at top */
+    #tradition-pills {
+      position: fixed;
+      top: 80px; left: 0; right: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 16px;
+      pointer-events: none;
+    }
+
+    .tradition-pill {
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      opacity: 0.5;
+      transition: opacity 0.3s, transform 0.2s;
+      pointer-events: auto;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      background: rgba(3,8,20,0.4);
+    }
+
+    .tradition-pill.active {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+
+    /* Info panel - slides up from bottom */
+    #info-panel {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 30;
+      background: var(--panel-bg);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding: 20px 24px 28px;
+      transform: translateY(100%);
+      transition: transform 0.45s cubic-bezier(0.34, 1.2, 0.64, 1);
+      max-height: 55vh;
+      overflow-y: auto;
+    }
+
+    #info-panel.visible {
+      transform: translateY(0);
+    }
+
+    #panel-close {
+      position: absolute;
+      top: 12px; right: 16px;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: transparent;
+      color: rgba(255,255,255,0.5);
+      cursor: pointer;
+      font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    #panel-close:hover { background: rgba(255,255,255,0.1); color: white; }
+
+    #panel-tradition-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.4rem, 5vw, 2rem);
+      font-weight: 300;
+      margin: 0 0 2px;
+      line-height: 1.1;
+    }
+
+    #panel-concept {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      opacity: 0.5;
+      margin: 0 0 14px;
+    }
+
+    #panel-script-block {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      margin: 0 0 16px;
+      padding: 14px 16px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.06);
+      flex-wrap: wrap;
+    }
+
+    #panel-script {
+      font-size: clamp(1.6rem, 6vw, 2.2rem);
+      line-height: 1.3;
+      font-weight: 400;
+    }
+
+    #panel-romanization {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.1rem;
+      opacity: 0.6;
+    }
+
+    #panel-language {
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      opacity: 0.35;
+      margin-left: auto;
+      align-self: center;
+    }
+
+    #panel-quote {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: clamp(1rem, 3.5vw, 1.2rem);
+      line-height: 1.6;
+      color: #e8dfcc;
+      margin: 0 0 10px;
+    }
+
+    #panel-source {
+      font-size: 0.68rem;
+      opacity: 0.4;
+      letter-spacing: 0.05em;
+    }
+
+    /* Ripple animation */
+    @keyframes jewel-pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.6); }
+      100% { transform: scale(1); }
+    }
+
+    /* Hint text */
+    #hint {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(200, 185, 155, 0.35);
+      pointer-events: none;
+      transition: opacity 1s;
+      white-space: nowrap;
+    }
+
+    #hint.hidden { opacity: 0; }
+
+    /* Counter */
+    #reflection-count {
+      position: fixed;
+      top: 50%;
+      right: 20px;
+      transform: translateY(-50%);
+      z-index: 15;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+
+    #reflection-count.visible { opacity: 1; }
+
+    #reflection-count .num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.5rem;
+      font-weight: 300;
+      line-height: 1;
+      color: rgba(255,220,100,0.8);
+    }
+
+    #reflection-count .label {
+      font-size: 0.55rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      opacity: 0.4;
+    }
+
+    /* Responsive adjustments */
+    @media (min-width: 768px) {
+      #info-panel {
+        left: auto;
+        bottom: 24px;
+        right: 24px;
+        width: 400px;
+        border-radius: 16px;
+        border: 1px solid rgba(255,255,255,0.08);
+        transform: translateX(calc(100% + 30px));
+        max-height: 70vh;
+      }
+      #info-panel.visible {
+        transform: translateX(0);
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      #info-panel { transition: none; }
+      .tradition-pill { transition: none; }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+  <canvas id="net"></canvas>
+
+  <div id="header">
+    <h1>✦ Indra's Net</h1>
+    <p>The Mirror of All Mirrors — Seven Traditions, One Truth</p>
+  </div>
+
+  <div id="tradition-pills"></div>
+
+  <div id="hint">Tap any jewel to see its reflection</div>
+
+  <div id="reflection-count">
+    <div class="num" id="count-num">0</div>
+    <div class="label">reflections</div>
+  </div>
+
+  <div id="info-panel">
+    <button id="panel-close" aria-label="Close panel">✕</button>
+    <p id="panel-tradition-name"></p>
+    <p id="panel-concept"></p>
+    <div id="panel-script-block">
+      <span id="panel-script"></span>
+      <span id="panel-romanization"></span>
+      <span id="panel-language"></span>
+    </div>
+    <p id="panel-quote"></p>
+    <p id="panel-source"></p>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════════
+    // DATA — Seven traditions expressing the same cosmic truth
+    // ═══════════════════════════════════════════════════════════
+    const TRADITIONS = [
+      {
+        id: "buddhism",
+        name: "Buddhism",
+        concept: "Indra's Net — Pratītyasamutpāda",
+        script: "इन्द्रजाल",
+        romanization: "Indrajāla",
+        language: "Sanskrit",
+        quote: "In the heaven of Indra, there is said to be a network of pearls so arranged that if you look at one, you see all the others reflected in it. In the same way, each object in the world is not merely itself but involves every other object.",
+        source: "Avataṃsaka Sūtra 《華嚴經》 c. 400 CE — Francis H. Cook paraphrase",
+        color: "#FFD060",
+        freq: 432
+      },
+      {
+        id: "stoicism",
+        name: "Stoicism",
+        concept: "Sympatheia — Universal Sympathy",
+        script: "συμπάθεια",
+        romanization: "sympatheia",
+        language: "Ancient Greek",
+        quote: "All things are woven together and the common bond is sacred, and scarcely one thing is foreign to another, for they have been arranged together in their places and together make the same ordered Universe.",
+        source: "Marcus Aurelius, Meditations VII.9, c. 170 CE",
+        color: "#6496F5",
+        freq: 528
+      },
+      {
+        id: "taoism",
+        name: "Taoism",
+        concept: "Ten Thousand Things — Wànwù",
+        script: "萬物並作，吾以觀復",
+        romanization: "Wànwù bìng zuò, wú yǐ guān fù",
+        language: "Classical Chinese",
+        quote: "The ten thousand things arise together. I watch their return. They each return to their root. Returning to the root is called stillness. Stillness is called returning to one's destiny.",
+        source: "Tao Te Ching 道德經 Ch. 16, Lao Tzu, c. 400 BCE",
+        color: "#68DD90",
+        freq: 396
+      },
+      {
+        id: "sufism",
+        name: "Sufism",
+        concept: "Waḥdat al-Wujūd — Unity of Being",
+        script: "وَحْدَةُ الْوُجُود",
+        romanization: "Waḥdat al-Wujūd",
+        language: "Arabic",
+        quote: "God is a mirror in which you see yourself, and you are a mirror in which God contemplates His Names. The entire cosmos is a mirror — each part reflecting the whole, the whole contained in every part.",
+        source: "Ibn ʿArabī, Fuṣūṣ al-Ḥikam فصوص الحكم c. 1229 CE",
+        color: "#D070E8",
+        freq: 639
+      },
+      {
+        id: "vedanta",
+        name: "Advaita Vedānta",
+        concept: "Brahman — Non-Dual Consciousness",
+        script: "ब्रह्म सत्यम् जगन्मिथ्या",
+        romanization: "Brahma satyam, jagan mithyā",
+        language: "Sanskrit",
+        quote: "Brahman alone is real, the world is appearance, the individual self is not different from Brahman. As one space appears many when seen through jars — so too the one Self appears as many.",
+        source: "Ādi Śaṅkarācārya, Vivekacūḍāmaṇi, 8th century CE",
+        color: "#FF8855",
+        freq: 741
+      },
+      {
+        id: "zen",
+        name: "Zen",
+        concept: "One Mind — Isshin",
+        script: "萬古長空，一朝風月",
+        romanization: "Màngǔ cháng kōng, yī zhāo fēngyuè",
+        language: "Chinese / Japanese",
+        quote: "The eternal sky has always been there; a single dawn's wind and moon. When you cease to see things as many and begin to see them as one, you discover you were never separate from anything.",
+        source: "Zen saying; Seng-ts'an, Faith-Mind Inscription 信心銘 c. 600 CE",
+        color: "#40CCCC",
+        freq: 852
+      },
+      {
+        id: "physics",
+        name: "Quantum Physics",
+        concept: "Entanglement — Non-Locality",
+        script: "Verschränkung",
+        romanization: "entanglement",
+        language: "German / English",
+        quote: "When two systems interact, they can no longer be described independently. The state of each is only fully defined through its relation to the other — as though the universe refuses to be divided.",
+        source: "Erwin Schrödinger, on quantum entanglement, 1935; Bell's theorem 1964",
+        color: "#00E5FF",
+        freq: 963
+      }
+    ];
+
+    // ═══════════════════════════════════════════════════════════
+    // AUDIO ENGINE
+    // ═══════════════════════════════════════════════════════════
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      return audioCtx;
+    }
+
+    function playBell(freq, volume = 0.4, delay = 0) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      try {
+        const ctx = getAudioCtx();
+        const t = ctx.currentTime + delay;
+
+        // Main tone
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.98, t + 2);
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(volume, t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.5);
+        osc.start(t);
+        osc.stop(t + 2.6);
+
+        // Overtone (5th)
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 1.5, t);
+        gain2.gain.setValueAtTime(0, t);
+        gain2.gain.linearRampToValueAtTime(volume * 0.3, t + 0.01);
+        gain2.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+        osc2.start(t);
+        osc2.stop(t + 1.6);
+
+      } catch(e) {}
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // NET SIMULATION
+    // ═══════════════════════════════════════════════════════════
+    const canvas = document.getElementById('net');
+    const ctx2d = canvas.getContext('2d');
+
+    let W, H;
+    let nodes = [];
+    let edges = [];
+    let ripples = []; // { nodeId, progress, wave }
+    let activeNodeId = null;
+    let totalReflections = 0;
+    let animId = null;
+    let lastTime = 0;
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      buildNet();
+    }
+
+    function buildNet() {
+      nodes = [];
+      edges = [];
+
+      // Place nodes in a distributed pattern
+      const isMobile = W < 768;
+      const count = isMobile ? 48 : 72;
+      const margin = 80;
+
+      // Phyllotaxis-inspired distribution with some randomness
+      const phi = Math.PI * (3 - Math.sqrt(5)); // golden angle
+      for (let i = 0; i < count; i++) {
+        const r = Math.sqrt(i / count) * (Math.min(W, H) * 0.48);
+        const angle = i * phi;
+        const x = W / 2 + r * Math.cos(angle) + (Math.random() - 0.5) * 40;
+        const y = H / 2 + r * Math.sin(angle) * 0.85 + (Math.random() - 0.5) * 40;
+
+        // Keep within bounds
+        if (x < margin || x > W - margin || y < margin + 80 || y > H - margin - 80) continue;
+
+        const trad = TRADITIONS[i % TRADITIONS.length];
+        nodes.push({
+          id: i,
+          x, y,
+          tradId: trad.id,
+          color: trad.color,
+          baseRadius: isMobile ? 4 : 5,
+          glowRadius: 0,
+          brightness: 0.3 + Math.random() * 0.4,
+          phase: Math.random() * Math.PI * 2,
+          rippleIntensity: 0,
+          rippleDecay: 0
+        });
+      }
+
+      // Build edges: connect each node to 2-4 nearest neighbors
+      const maxDist = isMobile ? 140 : 120;
+      for (let i = 0; i < nodes.length; i++) {
+        const distances = [];
+        for (let j = 0; j < nodes.length; j++) {
+          if (i === j) continue;
+          const dx = nodes[i].x - nodes[j].x;
+          const dy = nodes[i].y - nodes[j].y;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          if (d < maxDist) distances.push({ j, d });
+        }
+        distances.sort((a, b) => a.d - b.d);
+        const maxConnections = 4;
+        for (let k = 0; k < Math.min(maxConnections, distances.length); k++) {
+          const j = distances[k].j;
+          // Avoid duplicate edges
+          if (!edges.find(e => (e.a === i && e.b === j) || (e.a === j && e.b === i))) {
+            edges.push({ a: i, b: j, d: distances[k].d, alpha: 0 });
+          }
+        }
+      }
+    }
+
+    function triggerRipple(nodeId) {
+      const node = nodes[nodeId];
+      if (!node) return;
+
+      activeNodeId = nodeId;
+      totalReflections++;
+
+      // Update reflection count
+      document.getElementById('count-num').textContent = totalReflections;
+      document.getElementById('reflection-count').classList.add('visible');
+
+      // BFS from this node
+      const visited = new Map(); // nodeId → distance (hops)
+      const queue = [{ id: nodeId, dist: 0 }];
+      visited.set(nodeId, 0);
+
+      while (queue.length > 0) {
+        const { id, dist } = queue.shift();
+        if (dist > 12) continue; // limit propagation
+        // Find connected nodes
+        edges.forEach(e => {
+          let neighbor = -1;
+          if (e.a === id) neighbor = e.b;
+          else if (e.b === id) neighbor = e.a;
+          if (neighbor >= 0 && !visited.has(neighbor)) {
+            visited.set(neighbor, dist + 1);
+            queue.push({ id: neighbor, dist: dist + 1 });
+          }
+        });
+      }
+
+      // Schedule ripple for each visited node
+      visited.forEach((dist, id) => {
+        const delay = dist * 80; // ms per hop
+        setTimeout(() => {
+          const n = nodes[id];
+          if (!n) return;
+          n.rippleIntensity = dist === 0 ? 1.5 : 1.0;
+          n.rippleDecay = dist === 0 ? 0.015 : 0.025;
+          n.glowRadius = dist === 0 ? 30 : 18;
+        }, delay);
+      });
+
+      // Play cascade of bells
+      const trad = TRADITIONS.find(t => t.id === node.tradId);
+      if (trad) {
+        playBell(trad.freq, 0.5, 0);
+        // Echo bells for other traditions
+        const otherTrads = TRADITIONS.filter(t => t.id !== node.tradId);
+        otherTrads.forEach((t, i) => {
+          playBell(t.freq * 0.5, 0.05 + Math.random() * 0.05, 0.3 + i * 0.15);
+        });
+      }
+
+      // Show info panel
+      showPanel(node.tradId);
+      document.getElementById('hint').classList.add('hidden');
+
+      // Update active pill
+      document.querySelectorAll('.tradition-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.id === node.tradId);
+      });
+    }
+
+    function showPanel(tradId) {
+      const trad = TRADITIONS.find(t => t.id === tradId);
+      if (!trad) return;
+
+      document.getElementById('panel-tradition-name').textContent = trad.name;
+      document.getElementById('panel-tradition-name').style.color = trad.color;
+      document.getElementById('panel-concept').textContent = trad.concept;
+      document.getElementById('panel-script').textContent = trad.script;
+      document.getElementById('panel-script').style.color = trad.color;
+      document.getElementById('panel-romanization').textContent = trad.romanization;
+      document.getElementById('panel-language').textContent = trad.language;
+      document.getElementById('panel-quote').textContent = `"${trad.quote}"`;
+      document.getElementById('panel-source').textContent = `— ${trad.source}`;
+
+      document.getElementById('info-panel').classList.add('visible');
+    }
+
+    function hidePanel() {
+      document.getElementById('info-panel').classList.remove('visible');
+      document.querySelectorAll('.tradition-pill').forEach(p => p.classList.remove('active'));
+      activeNodeId = null;
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // RENDER LOOP
+    // ═══════════════════════════════════════════════════════════
+    function draw(ts) {
+      animId = requestAnimationFrame(draw);
+      const dt = Math.min(ts - lastTime, 50);
+      lastTime = ts;
+      const t = ts * 0.001;
+
+      ctx2d.clearRect(0, 0, W, H);
+
+      // Starfield background
+      // (drawn once and kept as a separate layer conceptually)
+      // Draw edges
+      edges.forEach(e => {
+        const na = nodes[e.a];
+        const nb = nodes[e.b];
+        if (!na || !nb) return;
+
+        const glow = (na.rippleIntensity + nb.rippleIntensity) * 0.5;
+        const baseAlpha = 0.08;
+        const alpha = baseAlpha + glow * 0.3;
+
+        // Color based on tradition proximity
+        const colorA = na.color;
+        const colorB = nb.color;
+
+        const gradient = ctx2d.createLinearGradient(na.x, na.y, nb.x, nb.y);
+        gradient.addColorStop(0, hexToRgba(colorA, alpha));
+        gradient.addColorStop(1, hexToRgba(colorB, alpha));
+
+        ctx2d.strokeStyle = gradient;
+        ctx2d.lineWidth = 0.8 + glow * 1.2;
+        ctx2d.beginPath();
+        ctx2d.moveTo(na.x, na.y);
+        ctx2d.lineTo(nb.x, nb.y);
+        ctx2d.stroke();
+      });
+
+      // Draw nodes
+      nodes.forEach(n => {
+        // Update ripple decay
+        if (n.rippleIntensity > 0) {
+          n.rippleIntensity = Math.max(0, n.rippleIntensity - n.rippleDecay * dt);
+          n.glowRadius = Math.max(0, n.glowRadius - 0.3 * dt * 0.016);
+        }
+
+        // Gentle shimmer
+        const shimmer = n.brightness + Math.sin(t * 1.5 + n.phase) * 0.15;
+        const r = n.baseRadius + n.rippleIntensity * 3;
+        const glow = n.glowRadius + shimmer * 6;
+
+        // Outer glow
+        if (glow > 0) {
+          const gradient = ctx2d.createRadialGradient(n.x, n.y, 0, n.x, n.y, glow + 20);
+          gradient.addColorStop(0, hexToRgba(n.color, (shimmer * 0.4 + n.rippleIntensity * 0.5)));
+          gradient.addColorStop(1, hexToRgba(n.color, 0));
+          ctx2d.fillStyle = gradient;
+          ctx2d.beginPath();
+          ctx2d.arc(n.x, n.y, glow + 20, 0, Math.PI * 2);
+          ctx2d.fill();
+        }
+
+        // Core jewel
+        const coreAlpha = shimmer * 0.7 + n.rippleIntensity * 0.5;
+        ctx2d.fillStyle = hexToRgba(n.color, Math.min(1, coreAlpha + 0.2));
+        ctx2d.beginPath();
+        ctx2d.arc(n.x, n.y, r, 0, Math.PI * 2);
+        ctx2d.fill();
+
+        // Highlight (top-left gleam)
+        ctx2d.fillStyle = `rgba(255,255,255,${0.4 + n.rippleIntensity * 0.4})`;
+        ctx2d.beginPath();
+        ctx2d.arc(n.x - r * 0.3, n.y - r * 0.3, r * 0.35, 0, Math.PI * 2);
+        ctx2d.fill();
+      });
+
+      // Draw expanding ring on active node
+      if (activeNodeId !== null) {
+        const n = nodes[activeNodeId];
+        if (n && n.rippleIntensity > 0.1) {
+          const ringR = (1 - n.rippleIntensity / 1.5) * 60 + 10;
+          ctx2d.strokeStyle = hexToRgba(n.color, n.rippleIntensity * 0.6);
+          ctx2d.lineWidth = 1.5;
+          ctx2d.beginPath();
+          ctx2d.arc(n.x, n.y, ringR, 0, Math.PI * 2);
+          ctx2d.stroke();
+        }
+      }
+    }
+
+    function hexToRgba(hex, alpha) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // INTERACTION
+    // ═══════════════════════════════════════════════════════════
+    function findNearestNode(x, y, maxDist = 40) {
+      let best = null;
+      let bestD = maxDist;
+      nodes.forEach(n => {
+        const dx = n.x - x;
+        const dy = n.y - y;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d < bestD) { bestD = d; best = n; }
+      });
+      return best;
+    }
+
+    canvas.addEventListener('click', e => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const node = findNearestNode(x, y, 50);
+      if (node) triggerRipple(node.id);
+    });
+
+    canvas.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const touch = e.touches[0];
+      const x = touch.clientX - rect.left;
+      const y = touch.clientY - rect.top;
+      const node = findNearestNode(x, y, 60);
+      if (node) triggerRipple(node.id);
+    }, { passive: false });
+
+    document.getElementById('panel-close').addEventListener('click', hidePanel);
+
+    // ═══════════════════════════════════════════════════════════
+    // TRADITION PILLS
+    // ═══════════════════════════════════════════════════════════
+    const pillsContainer = document.getElementById('tradition-pills');
+    TRADITIONS.forEach(trad => {
+      const pill = document.createElement('button');
+      pill.className = 'tradition-pill';
+      pill.dataset.id = trad.id;
+      pill.textContent = trad.name;
+      pill.style.color = trad.color;
+      pill.style.borderColor = trad.color;
+      pill.addEventListener('click', () => {
+        // Find a node for this tradition and trigger it
+        const matching = nodes.filter(n => n.tradId === trad.id);
+        if (matching.length > 0) {
+          const n = matching[Math.floor(Math.random() * matching.length)];
+          triggerRipple(n.id);
+        }
+      });
+      pillsContainer.appendChild(pill);
+    });
+
+    // ═══════════════════════════════════════════════════════════
+    // AUTO-DEMO: first ripple after 2 seconds
+    // ═══════════════════════════════════════════════════════════
+    setTimeout(() => {
+      if (nodes.length > 0 && activeNodeId === null) {
+        // Find a buddhism node near center
+        const center = nodes.reduce((best, n) => {
+          if (n.tradId !== 'buddhism') return best;
+          const dx = n.x - W / 2;
+          const dy = n.y - H / 2;
+          const d = dx * dx + dy * dy;
+          if (!best || d < best.d) return { n, d };
+          return best;
+        }, null);
+        if (center) triggerRipple(center.n.id);
+      }
+    }, 2000);
+
+    // ═══════════════════════════════════════════════════════════
+    // INIT
+    // ═══════════════════════════════════════════════════════════
+    window.addEventListener('resize', resize);
+    resize();
+    requestAnimationFrame(draw);
+
+  </script>
+
+</body>
+</html>
